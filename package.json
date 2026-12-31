@@ -1,12 +1,12 @@
 {
-  "name": "govguard",
+  "name": "sentinel-gov",
   "private": true,
   "version": "1.0.0",
   "description": "Enterprise AI Safety & Governance Platform with multi-agent policy enforcement, real-time fact verification, and regulatory compliance monitoring.",
   "author": "Sameer Singh (https://github.com/SAMEERSINGH213)",
   "repository": {
     "type": "git",
-    "url": "https://github.com/SAMEERSINGH213/govguard.git"
+    "url": "https://github.com/SAMEERSINGH213/sentinel-gov.git"
   },
   "type": "module",
   "scripts": {

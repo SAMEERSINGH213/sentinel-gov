@@ -48,7 +48,7 @@ const Sidebar: React.FC<SidebarProps> = ({
             <Shield className="h-5 w-5 text-white" />
           </div>
           <div>
-            <h1 className="text-lg font-bold tracking-tight text-white">GovGuard</h1>
+            <h1 className="text-lg font-bold tracking-tight text-white">SentinelGov</h1>
             <p className="text-xs text-slate-400">AI Governance Console</p>
           </div>
         </div>

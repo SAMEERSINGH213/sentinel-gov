@@ -1,6 +1,6 @@
-# GovGuard — AI Governance & Safety Platform
+# SentinelGov — AI Governance & Safety Platform
 
-[![GitHub](https://img.shields.io/badge/GitHub-SAMEERSINGH213%2Fgovguard-indigo)](https://github.com/SAMEERSINGH213/govguard)
+[![GitHub](https://img.shields.io/badge/GitHub-SAMEERSINGH213%2Fsentinel--gov-indigo)](https://github.com/SAMEERSINGH213/sentinel-gov)
 [![React](https://img.shields.io/badge/React-18-61DAFB?logo=react)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript)](https://www.typescriptlang.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?logo=tailwindcss)](https://tailwindcss.com/)
@@ -11,7 +11,7 @@
 
 ## Overview
 
-GovGuard monitors, analyzes, and governs LLM prompts and responses in real time using a coordinated multi-agent pipeline. It evaluates interactions against major global AI and data-protection frameworks, verifies factual claims, maintains complete audit trails, and gives reviewers actionable remediation guidance.
+SentinelGov monitors, analyzes, and governs LLM prompts and responses in real time using a coordinated multi-agent pipeline. It evaluates interactions against major global AI and data-protection frameworks, verifies factual claims, maintains complete audit trails, and gives reviewers actionable remediation guidance.
 
 ### Multi-Agent Architecture
 
@@ -52,15 +52,15 @@ GovGuard monitors, analyzes, and governs LLM prompts and responses in real time 
 ### Installation
 
 ```bash
-git clone https://github.com/SAMEERSINGH213/govguard.git
-cd govguard
+git clone https://github.com/SAMEERSINGH213/sentinel-gov.git
+cd sentinel-gov
 npm install
 cp .env.example .env
 ```
 
 ### Environment Variables (`.env`)
 
-All external integrations are optional—GovGuard runs out of the box in fallback/in-memory mode and upgrades seamlessly as keys are added:
+All external integrations are optional—SentinelGov runs out of the box in fallback/in-memory mode and upgrades seamlessly as keys are added:
 
 ```env
 # Groq API (recommended for live LLM responses)

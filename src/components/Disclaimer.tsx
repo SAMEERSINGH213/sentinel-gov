@@ -22,7 +22,7 @@ const Disclaimer: React.FC = () => {
             <div>
               <div className="flex items-center space-x-2">
                 <span className="text-sm font-semibold tracking-tight text-white">
-                  GovGuard AI Governance
+                  SentinelGov AI Governance
                 </span>
                 <span className="hidden sm:inline-flex items-center rounded-full bg-indigo-500/20 px-2 py-0.5 text-[11px] font-medium text-indigo-200 border border-indigo-400/20">
                   Multi-Agent Suite
@@ -59,7 +59,7 @@ const Disclaimer: React.FC = () => {
             </button>
 
             <a
-              href="https://github.com/SAMEERSINGH213/govguard"
+              href="https://github.com/SAMEERSINGH213/sentinel-gov"
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center space-x-1.5 text-xs bg-indigo-500/20 hover:bg-indigo-500/30 px-2.5 py-1.5 rounded-lg transition-colors text-indigo-100 border border-indigo-400/30"
