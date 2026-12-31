@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Menu, Shield } from 'lucide-react';
 import Sidebar from './components/Sidebar';
 import Dashboard from './pages/Dashboard';
 import LiveMonitor from './pages/LiveMonitor';
@@ -14,6 +15,7 @@ import { AgentSettings } from './types';
 function App() {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [darkMode, setDarkMode] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeAgentCount, setActiveAgentCount] = useState(5);
 
   useEffect(() => {
@@ -54,6 +56,20 @@ function App() {
     <div className="flex flex-col h-screen bg-slate-50 dark:bg-slate-950 transition-colors">
       <Disclaimer />
 
+      <div className="md:hidden flex items-center justify-between px-4 py-3 bg-slate-950 text-white border-b border-slate-800">
+        <div className="flex items-center space-x-2.5">
+          <Shield className="h-5 w-5 text-indigo-400" />
+          <span className="text-sm font-bold tracking-tight">SentinelGov</span>
+        </div>
+        <button
+          onClick={() => setMobileMenuOpen(true)}
+          aria-label="Open navigation menu"
+          className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800"
+        >
+          <Menu className="h-5 w-5" />
+        </button>
+      </div>
+
       <div className="flex flex-1 overflow-hidden">
         <Sidebar
           activeTab={activeTab}
@@ -61,6 +77,8 @@ function App() {
           darkMode={darkMode}
           onToggleDarkMode={() => setDarkMode((prev) => !prev)}
           activeAgentCount={activeAgentCount}
+          mobileOpen={mobileMenuOpen}
+          onCloseMobile={() => setMobileMenuOpen(false)}
         />
 
         <main className="flex-1 overflow-y-auto">
