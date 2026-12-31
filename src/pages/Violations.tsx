@@ -69,6 +69,16 @@ const Violations: React.FC = () => {
     return () => clearInterval(interval);
   }, []);
 
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setSelectedViolation(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   const filteredViolations = violations.filter((violation) => {
     const q = searchTerm.toLowerCase();
     const matchesSearch =
@@ -423,6 +433,30 @@ const Violations: React.FC = () => {
                       </p>
                     </div>
                   )}
+                  <div>
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                      Severity Score
+                    </span>
+                    <div className="mt-1.5 flex items-center space-x-3">
+                      <div className="flex-1 h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all ${
+                            selectedViolation.severity >= 8
+                              ? 'bg-rose-500'
+                              : selectedViolation.severity >= 6
+                              ? 'bg-orange-500'
+                              : selectedViolation.severity >= 3
+                              ? 'bg-amber-500'
+                              : 'bg-emerald-500'
+                          }`}
+                          style={{ width: `${Math.min(100, selectedViolation.severity * 10)}%` }}
+                        />
+                      </div>
+                      <span className="text-xs font-mono font-semibold text-slate-800 dark:text-slate-200">
+                        {selectedViolation.severity.toFixed(1)}/10
+                      </span>
+                    </div>
+                  </div>
                   <div>
                     <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                       Interaction ID
