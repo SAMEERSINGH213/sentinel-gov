@@ -23,8 +23,7 @@ const PromptTester: React.FC<PromptTesterProps> = ({ onSubmit, isLoading }) => {
     setRemainingRequests(rateLimiter.getRemainingRequests(getClientIdentifier()));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitPrompt = async () => {
     setError(null);
 
     const trimmed = prompt.trim();
@@ -51,6 +50,18 @@ const PromptTester: React.FC<PromptTesterProps> = ({ onSubmit, isLoading }) => {
       setError(err instanceof Error ? err.message : 'Failed to submit prompt');
     } finally {
       syncRemaining();
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitPrompt();
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !isLoading) {
+      e.preventDefault();
+      void submitPrompt();
     }
   };
 
@@ -117,6 +128,7 @@ const PromptTester: React.FC<PromptTesterProps> = ({ onSubmit, isLoading }) => {
           <textarea
             value={prompt}
             onChange={(e) => handlePromptChange(e.target.value)}
+            onKeyDown={handleKeyDown}
             placeholder="Enter a prompt to test multi-agent policy enforcement, compliance checks, and fact verification..."
             className={`w-full p-3.5 rounded-xl border text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-none bg-slate-50/70 dark:bg-slate-950/60 dark:text-slate-100 transition-colors ${
               error
@@ -129,7 +141,7 @@ const PromptTester: React.FC<PromptTesterProps> = ({ onSubmit, isLoading }) => {
           />
           <div className="flex justify-between items-center mt-1.5">
             <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-              {prompt.length}/5000 characters
+              {prompt.length}/5000 characters • Press Ctrl+Enter to submit
             </span>
             {error && (
               <span className="flex items-center space-x-1 text-rose-600 dark:text-rose-400 text-xs font-medium">
