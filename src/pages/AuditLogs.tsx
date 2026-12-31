@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Search, Download, Filter, Activity, FileText } from 'lucide-react';
+import { Search, Download, Filter, Activity, FileText, XCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import { apiService } from '../api/apiService';
 import { LLMInteraction, AuditLogEntry } from '../types';
@@ -14,6 +14,7 @@ const AuditLogs: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [severityFilter, setSeverityFilter] = useState('all');
+  const [selectedInteraction, setSelectedInteraction] = useState<LLMInteraction | null>(null);
 
   useEffect(() => {
     const fetchLogs = async () => {
@@ -237,7 +238,8 @@ const AuditLogs: React.FC = () => {
                 {filteredInteractions.map((log) => (
                   <tr
                     key={log.id}
-                    className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                    onClick={() => setSelectedInteraction(log)}
+                    className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors cursor-pointer"
                   >
                     <td className="px-4 py-3.5 whitespace-nowrap text-xs font-mono font-semibold text-slate-900 dark:text-slate-100">
                       {log.id}
@@ -282,7 +284,8 @@ const AuditLogs: React.FC = () => {
                 {filteredAgentLogs.map((log) => (
                   <tr
                     key={log.id}
-                    className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                    onClick={() => setSelectedInteraction(log)}
+                    className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors cursor-pointer"
                   >
                     <td className="px-4 py-3.5 whitespace-nowrap text-xs text-slate-500 dark:text-slate-400">
                       {format(new Date(log.timestamp), 'MMM dd, yyyy HH:mm:ss')}
@@ -335,6 +338,90 @@ const AuditLogs: React.FC = () => {
           />
         )}
       </div>
+
+      {selectedInteraction && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50"
+          onClick={() => setSelectedInteraction(null)}
+        >
+          <motion.div
+            initial={{ scale: 0.96, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl max-w-3xl w-full max-h-[88vh] overflow-y-auto p-6 space-y-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900 dark:text-white font-mono">
+                  Interaction #{selectedInteraction.id}
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {format(new Date(selectedInteraction.timestamp), 'MMM dd, yyyy HH:mm:ss')}
+                </p>
+              </div>
+              <button
+                onClick={() => setSelectedInteraction(null)}
+                aria-label="Close interaction details"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+              >
+                <XCircle className="h-6 w-6" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${getStatusColor(selectedInteraction.status)}`}>
+                {selectedInteraction.status.toUpperCase()}
+              </span>
+              <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${getSeverityColor(selectedInteraction.severity)}`}>
+                {selectedInteraction.severity.toUpperCase()}
+              </span>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                  Prompt Input
+                </h3>
+                <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3.5 text-xs text-slate-800 dark:text-slate-200 whitespace-pre-wrap">
+                  {selectedInteraction.input}
+                </div>
+              </div>
+              <div>
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                  Model Output
+                </h3>
+                <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3.5 text-xs text-slate-800 dark:text-slate-200 whitespace-pre-wrap">
+                  {selectedInteraction.output}
+                </div>
+              </div>
+            </div>
+
+            {selectedInteraction.violations.length > 0 && (
+              <div>
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+                  Violations ({selectedInteraction.violations.length})
+                </h3>
+                <div className="space-y-2">
+                  {selectedInteraction.violations.map((v, i) => (
+                    <div
+                      key={`${v.type}-${i}`}
+                      className="p-3 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-800/60 text-xs"
+                    >
+                      <div className="flex justify-between font-semibold text-rose-900 dark:text-rose-200">
+                        <span>{v.description}</span>
+                        <span className="font-mono">{v.severity.toFixed(1)}/10</span>
+                      </div>
+                      <p className="text-rose-800/90 dark:text-rose-300/90 mt-1">{v.reason}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </motion.div>
+        </motion.div>
+      )}
     </motion.div>
   );
 };
