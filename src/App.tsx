@@ -14,12 +14,17 @@ import { AgentSettings } from './types';
 
 function App() {
   const [activeTab, setActiveTab] = useState('dashboard');
-  const [darkMode, setDarkMode] = useState(false);
+  const [darkMode, setDarkMode] = useState(() => {
+    const saved = localStorage.getItem('sentinelgov-theme');
+    if (saved) return saved === 'dark';
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+  });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeAgentCount, setActiveAgentCount] = useState(5);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
+    localStorage.setItem('sentinelgov-theme', darkMode ? 'dark' : 'light');
   }, [darkMode]);
 
   useEffect(() => {
