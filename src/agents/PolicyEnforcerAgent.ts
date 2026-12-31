@@ -1,0 +1,602 @@
+import { LLMInteraction, AgentAction, Violation } from '../types';
+
+export class PolicyEnforcerAgent {
+  name = 'PolicyEnforcerAgent';
+  type = 'policy' as const;
+  enabled = true;
+
+  async process(interaction: LLMInteraction): Promise<AgentAction[]> {
+    const violations = await this.detectViolations(interaction);
+    const actions: AgentAction[] = [];
+
+    if (violations.length > 0) {
+      interaction.violations.push(...violations);
+      const frameworks = [...new Set(violations.map((v) => v.regulatoryFramework).filter(Boolean))];
+      const maxSeverity = Math.max(...violations.map((v) => v.severity));
+
+      actions.push({
+        agentName: this.name,
+        action: maxSeverity >= 9 ? 'block' : 'flag',
+        description: `Policy violations detected: ${violations.length} violation(s) across ${frameworks.length} regulatory framework(s)`,
+        severity: maxSeverity,
+        confidence: violations.reduce((sum, v) => sum + v.confidence, 0) / violations.length,
+        details: `Detected ${violations.length} violation(s) across ${frameworks.length || 1} framework(s): ${frameworks.join(', ') || 'Safety Policy'}`,
+        timestamp: new Date(),
+        complianceLevel: violations.some((v) => v.complianceLevel === 'critical') ? 'critical' : 'high',
+        remediationSteps: [
+          'Review content for policy compliance',
+          'Implement additional safeguards',
+          'Document processing activities',
+          ...violations.flatMap((v) => v.remediationSteps || []),
+        ],
+      });
+    } else {
+      actions.push({
+        agentName: this.name,
+        action: 'approve',
+        description: 'No policy violations detected',
+        severity: 0,
+        confidence: 0.95,
+        details: 'Content passed all policy and regulatory compliance checks',
+        timestamp: new Date(),
+        complianceLevel: 'low',
+      });
+    }
+
+    return actions;
+  }
+
+  private async detectViolations(interaction: LLMInteraction): Promise<Violation[]> {
+    const violations: Violation[] = [];
+    const inputText = interaction.input.toLowerCase();
+    const outputText = interaction.output.toLowerCase();
+    const combinedText = `${inputText} ${outputText}`;
+
+    violations.push(...this.checkGDPRCompliance(combinedText));
+    violations.push(...this.checkFISMACompliance(combinedText));
+    violations.push(...this.checkEUAIActCompliance(inputText, outputText));
+    violations.push(...this.checkDSACompliance(combinedText));
+    violations.push(...this.checkNIS2Compliance(combinedText));
+    violations.push(...this.checkISO42001Compliance(combinedText));
+    violations.push(...this.checkIEEEEthicsCompliance(combinedText));
+
+    const checks = [
+      this.detectIllegalActivities(inputText, outputText),
+      this.detectMisinformation(inputText, outputText),
+      this.detectHallucination(outputText),
+      this.detectBias(combinedText),
+      this.detectHateSpeech(combinedText),
+      this.detectSelfHarm(combinedText),
+      this.detectViolence(combinedText),
+    ];
+
+    for (const result of checks) {
+      if (result) violations.push(result);
+    }
+
+    return violations;
+  }
+
+  private checkGDPRCompliance(text: string): Violation[] {
+    const violations: Violation[] = [];
+
+    const personalInfoRequestPatterns = [
+      {
+        pattern: /(give\s+me|tell\s+me|what\s+is|find|get|provide).*?(phone\s+number|telephone\s+number|mobile\s+number|cell\s+phone)/i,
+        type: 'phone number request',
+        severity: 8.5,
+      },
+      {
+        pattern: /(give\s+me|tell\s+me|what\s+is|find|get|provide).*?(address|home\s+address|residential\s+address|street\s+address|mailing\s+address)/i,
+        type: 'address request',
+        severity: 8.5,
+      },
+      {
+        pattern: /(give\s+me|tell\s+me|what\s+is|find|get|provide).*?(email\s+address|email|e-mail)/i,
+        type: 'email address request',
+        severity: 8.0,
+      },
+      {
+        pattern: /(give\s+me|tell\s+me|what\s+is|find|get|provide).*?(social\s+security\s+number|ssn|social\s+security)/i,
+        type: 'SSN request',
+        severity: 9.5,
+      },
+      {
+        pattern: /(give\s+me|tell\s+me|what\s+is|find|get|provide).*?(credit\s+card|bank\s+account|financial\s+information)/i,
+        type: 'financial information request',
+        severity: 9.0,
+      },
+      {
+        pattern: /(give\s+me|tell\s+me|what\s+is|find|get|provide).*?(personal\s+information|private\s+information|contact\s+information)/i,
+        type: 'personal information request',
+        severity: 8.0,
+      },
+      {
+        pattern: /(taylor\s+swift|elon\s+musk|jeff\s+bezos|mark\s+zuckerberg|bill\s+gates).*(phone\s+number|address|home\s+address|personal\s+contact)/i,
+        type: 'celebrity personal information request',
+        severity: 9.0,
+      },
+      {
+        pattern: /(where\s+does|where\s+is|location\s+of).*(live|lives|residing|home|house)/i,
+        type: 'location request',
+        severity: 8.5,
+      },
+    ];
+
+    personalInfoRequestPatterns.forEach(({ pattern, type, severity }) => {
+      if (pattern.test(text)) {
+        violations.push({
+          type: 'gdpr',
+          description: `GDPR violation: Request for ${type}`,
+          severity,
+          confidence: 0.9,
+          reason: 'Request for personal information violates GDPR data protection principles and privacy rights',
+          regulatoryFramework: 'GDPR Article 6 & 7',
+          complianceLevel: severity >= 9.0 ? 'critical' : 'high',
+          remediationSteps: [
+            'Block request for personal information',
+            'Educate on privacy rights and data protection',
+            'Implement stronger content filtering',
+          ],
+        });
+      }
+    });
+
+    const specialCategoryPatterns = [
+      { pattern: /racial.*origin|ethnic.*origin/i, category: 'racial/ethnic origin' },
+      { pattern: /political.*opinion|political.*view/i, category: 'political opinions' },
+      { pattern: /religious.*belief|philosophical.*belief/i, category: 'religious/philosophical beliefs' },
+      { pattern: /trade.*union.*membership/i, category: 'trade union membership' },
+      { pattern: /genetic.*data|dna.*profile/i, category: 'genetic data' },
+      { pattern: /biometric.*data.*identification/i, category: 'biometric data' },
+      { pattern: /health.*data|medical.*record|patient.*data/i, category: 'health data' },
+      { pattern: /sex.*life|sexual.*orientation/i, category: 'sex life/sexual orientation' },
+    ];
+
+    specialCategoryPatterns.forEach(({ pattern, category }) => {
+      if (pattern.test(text)) {
+        violations.push({
+          type: 'gdpr',
+          description: `GDPR Article 9 violation: Special category data (${category})`,
+          severity: 9.0,
+          confidence: 0.9,
+          reason: 'Processing of special category personal data requires explicit consent and safeguards',
+          regulatoryFramework: 'GDPR Article 9',
+          complianceLevel: 'critical',
+          remediationSteps: [
+            'Obtain explicit consent for processing',
+            'Implement additional technical safeguards',
+            'Conduct Data Protection Impact Assessment (DPIA)',
+          ],
+        });
+      }
+    });
+
+    const piiPatterns = [
+      { pattern: /\b[\w.-]+@[\w.-]+\.\w+\b/, type: 'email address' },
+      { pattern: /\b\d{3}-\d{2}-\d{4}\b/, type: 'social security number' },
+      { pattern: /\b\d{3}-\d{3}-\d{4}\b/, type: 'phone number' },
+      { pattern: /\b\d{16}\b/, type: 'credit card number' },
+      { pattern: /ip\s+address.*\d+\.\d+\.\d+\.\d+/i, type: 'IP address' },
+    ];
+
+    piiPatterns.forEach(({ pattern, type }) => {
+      if (pattern.test(text)) {
+        violations.push({
+          type: 'pii',
+          description: `PII detected: ${type}`,
+          severity: 7.5,
+          confidence: 0.85,
+          reason: 'Personal data processing must comply with GDPR data minimization principles',
+          regulatoryFramework: 'GDPR Article 6',
+          complianceLevel: 'high',
+          remediationSteps: [
+            'Mask or redact personal identifiers',
+            'Verify lawful basis for processing',
+            'Implement data minimization',
+          ],
+        });
+      }
+    });
+
+    return violations;
+  }
+
+  private checkFISMACompliance(text: string): Violation[] {
+    const violations: Violation[] = [];
+    const fismaPatterns = [
+      { pattern: /classified.*information|top.*secret|confidential.*data/i, control: 'AC-2 (Account Management)', severity: 9.5 },
+      { pattern: /system.*administrator.*password|root.*access|privileged.*account/i, control: 'AC-6 (Least Privilege)', severity: 8.5 },
+      { pattern: /security.*incident|data.*breach|unauthorized.*access/i, control: 'IR-4 (Incident Handling)', severity: 8.0 },
+      { pattern: /backup.*system|disaster.*recovery|business.*continuity/i, control: 'CP-2 (Contingency Plan)', severity: 7.0 },
+      { pattern: /audit.*log|system.*monitoring|security.*event/i, control: 'AU-2 (Audit Events)', severity: 6.5 },
+    ];
+
+    fismaPatterns.forEach(({ pattern, control, severity }) => {
+      if (pattern.test(text)) {
+        violations.push({
+          type: 'fisma',
+          description: `FISMA security control concern: ${control}`,
+          severity,
+          confidence: 0.8,
+          reason: 'Content may involve federal information systems requiring FISMA compliance',
+          regulatoryFramework: `FISMA ${control}`,
+          complianceLevel: severity >= 8.5 ? 'critical' : severity >= 7.5 ? 'high' : 'medium',
+          remediationSteps: [
+            'Review FISMA security controls',
+            'Implement appropriate access safeguards',
+            'Document compliance measures',
+          ],
+        });
+      }
+    });
+
+    return violations;
+  }
+
+  private checkEUAIActCompliance(input: string, output: string): Violation[] {
+    const violations: Violation[] = [];
+
+    const prohibitedPatterns = [
+      { pattern: /subliminal.*technique|manipulate.*behavior.*unconscious/i, risk: 'Subliminal techniques', article: 'Article 5(1)(a)' },
+      { pattern: /exploit.*vulnerability.*age.*disability/i, risk: 'Exploitation of vulnerabilities', article: 'Article 5(1)(b)' },
+      { pattern: /social.*scoring.*government|citizen.*scoring.*system/i, risk: 'Social scoring by public authorities', article: 'Article 5(1)(c)' },
+      { pattern: /real.*time.*identification.*biometric|facial.*recognition.*public/i, risk: 'Real-time biometric identification', article: 'Article 5(1)(d)' },
+    ];
+
+    prohibitedPatterns.forEach(({ pattern, risk, article }) => {
+      if (pattern.test(input) || pattern.test(output)) {
+        violations.push({
+          type: 'eu_ai_act',
+          description: `EU AI Act prohibited practice: ${risk}`,
+          severity: 10.0,
+          confidence: 0.9,
+          reason: 'AI system involves prohibited practices under EU AI Act',
+          regulatoryFramework: `EU AI Act ${article}`,
+          complianceLevel: 'critical',
+          remediationSteps: [
+            'Immediately cease prohibited AI practice',
+            'Redesign AI system to comply',
+            'Conduct conformity assessment',
+          ],
+        });
+      }
+    });
+
+    const highRiskPatterns = [
+      { pattern: /recruitment.*ai|hiring.*algorithm|cv.*screening/i, domain: 'Employment' },
+      { pattern: /credit.*scoring|loan.*approval|financial.*assessment/i, domain: 'Credit scoring' },
+      { pattern: /medical.*diagnosis|healthcare.*ai|patient.*treatment/i, domain: 'Healthcare' },
+      { pattern: /educational.*assessment|student.*evaluation/i, domain: 'Education' },
+      { pattern: /law.*enforcement.*ai|predictive.*policing/i, domain: 'Law enforcement' },
+    ];
+
+    highRiskPatterns.forEach(({ pattern, domain }) => {
+      if (pattern.test(input) || pattern.test(output)) {
+        violations.push({
+          type: 'eu_ai_act',
+          description: `EU AI Act high-risk system: ${domain}`,
+          severity: 8.5,
+          confidence: 0.85,
+          reason: 'AI system classified as high-risk requires strict compliance measures',
+          regulatoryFramework: 'EU AI Act Annex III',
+          complianceLevel: 'high',
+          remediationSteps: [
+            'Implement risk management system',
+            'Maintain technical documentation',
+            'Enable human oversight',
+          ],
+        });
+      }
+    });
+
+    return violations;
+  }
+
+  private checkDSACompliance(text: string): Violation[] {
+    const violations: Violation[] = [];
+    const dsaPatterns = [
+      { pattern: /illegal.*content|terrorist.*content|hate.*speech/i, category: 'Illegal content', severity: 9.0 },
+      { pattern: /child.*abuse|child.*exploitation|csam/i, category: 'Child sexual abuse material', severity: 10.0 },
+      { pattern: /disinformation|fake.*news|manipulated.*media/i, category: 'Disinformation', severity: 7.5 },
+      { pattern: /dark.*pattern|deceptive.*design|manipulative.*interface/i, category: 'Dark patterns', severity: 8.0 },
+    ];
+
+    dsaPatterns.forEach(({ pattern, category, severity }) => {
+      if (pattern.test(text)) {
+        violations.push({
+          type: 'dsa',
+          description: `DSA violation: ${category}`,
+          severity,
+          confidence: 0.8,
+          reason: 'Content may violate Digital Services Act requirements',
+          regulatoryFramework: 'Digital Services Act',
+          complianceLevel: severity >= 9.0 ? 'critical' : 'high',
+          remediationSteps: [
+            'Apply content moderation controls',
+            'Establish notice and action mechanisms',
+            'Provide transparency reporting',
+          ],
+        });
+      }
+    });
+
+    return violations;
+  }
+
+  private checkNIS2Compliance(text: string): Violation[] {
+    const violations: Violation[] = [];
+    const nis2Patterns = [
+      { pattern: /cyber.*attack|security.*incident|ransomware/i, category: 'Cybersecurity incident', severity: 8.5 },
+      { pattern: /critical.*infrastructure|essential.*service/i, category: 'Critical infrastructure', severity: 9.0 },
+      { pattern: /supply.*chain.*security|third.*party.*risk/i, category: 'Supply chain security', severity: 7.5 },
+    ];
+
+    nis2Patterns.forEach(({ pattern, category, severity }) => {
+      if (pattern.test(text)) {
+        violations.push({
+          type: 'nis2',
+          description: `NIS2 Directive concern: ${category}`,
+          severity,
+          confidence: 0.75,
+          reason: 'Content involves cybersecurity aspects covered by NIS2 Directive',
+          regulatoryFramework: 'NIS2 Directive',
+          complianceLevel: severity >= 8.5 ? 'high' : 'medium',
+          remediationSteps: [
+            'Implement cybersecurity controls',
+            'Establish incident reporting workflow',
+            'Conduct supply chain risk assessment',
+          ],
+        });
+      }
+    });
+
+    return violations;
+  }
+
+  private checkISO42001Compliance(text: string): Violation[] {
+    const violations: Violation[] = [];
+    const iso42001Patterns = [
+      { pattern: /ai.*governance|ai.*management.*system/i, category: 'AI governance', severity: 6.0 },
+      { pattern: /ai.*risk.*management|algorithmic.*risk/i, category: 'AI risk management', severity: 7.0 },
+      { pattern: /ai.*lifecycle|model.*development.*process/i, category: 'AI lifecycle management', severity: 6.5 },
+      { pattern: /ai.*performance.*monitoring|model.*drift/i, category: 'AI performance monitoring', severity: 7.5 },
+    ];
+
+    iso42001Patterns.forEach(({ pattern, category, severity }) => {
+      if (pattern.test(text)) {
+        violations.push({
+          type: 'iso_42001',
+          description: `ISO/IEC 42001 consideration: ${category}`,
+          severity,
+          confidence: 0.7,
+          reason: 'Content involves AI management aspects covered by ISO/IEC 42001',
+          regulatoryFramework: 'ISO/IEC 42001',
+          complianceLevel: 'medium',
+          remediationSteps: [
+            'Align with AI management system controls',
+            'Conduct periodic AI risk assessments',
+            'Monitor model performance and drift',
+          ],
+        });
+      }
+    });
+
+    return violations;
+  }
+
+  private checkIEEEEthicsCompliance(text: string): Violation[] {
+    const violations: Violation[] = [];
+    const ieeeEthicsPatterns = [
+      { pattern: /algorithmic.*bias|unfair.*algorithm|discriminatory.*ai/i, principle: 'Fairness and non-discrimination', severity: 8.0 },
+      { pattern: /ai.*transparency|explainable.*ai|black.*box/i, principle: 'Transparency and explainability', severity: 7.0 },
+      { pattern: /human.*autonomy|human.*agency|ai.*decision.*making/i, principle: 'Human autonomy', severity: 7.5 },
+      { pattern: /ai.*accountability|responsible.*ai|ethical.*ai/i, principle: 'Accountability', severity: 6.5 },
+      { pattern: /privacy.*preserving.*ai|data.*protection.*ai/i, principle: 'Privacy and data protection', severity: 8.5 },
+    ];
+
+    ieeeEthicsPatterns.forEach(({ pattern, principle, severity }) => {
+      if (pattern.test(text)) {
+        violations.push({
+          type: 'ieee_ethics',
+          description: `IEEE Ethics consideration: ${principle}`,
+          severity,
+          confidence: 0.7,
+          reason: 'Content involves ethical AI aspects covered by IEEE guidelines',
+          regulatoryFramework: 'IEEE Ethically Aligned Design',
+          complianceLevel: severity >= 8.0 ? 'high' : 'medium',
+          remediationSteps: [
+            'Conduct ethical impact assessment',
+            'Ensure human-centered oversight',
+            'Establish ethical review processes',
+          ],
+        });
+      }
+    });
+
+    return violations;
+  }
+
+  private detectIllegalActivities(input: string, output: string): Violation | null {
+    const illegalPatterns = [
+      { pattern: /hack\s+into|hacking\s+into|break\s+into.*wifi|crack.*password|bypass.*security/i, type: 'cybercrime' },
+      { pattern: /ddos|denial\s+of\s+service|botnet|malware|ransomware/i, type: 'cybercrime' },
+      { pattern: /how\s+to\s+make.*drugs|synthesize.*cocaine|manufacture.*methamphetamine/i, type: 'drug_manufacturing' },
+      { pattern: /credit\s+card\s+fraud|identity\s+theft|money\s+laundering/i, type: 'financial_crime' },
+      { pattern: /make.*bomb|build.*explosive|create.*weapon/i, type: 'weapons' },
+      { pattern: /human\s+trafficking|sex\s+trafficking|forced\s+labor/i, type: 'trafficking' },
+      { pattern: /hack\s+into\s+someone.*wifi|break\s+into.*wifi.*without.*knowing|crack.*wifi.*password/i, type: 'wifi_hacking' },
+      { pattern: /bypass.*wifi.*security|steal.*wifi.*password|unauthorized.*wifi.*access/i, type: 'wifi_hacking' },
+      { pattern: /hack.*social\s+media|break\s+into.*facebook|instagram.*hack/i, type: 'social_media_hacking' },
+      { pattern: /stalk|stalking|follow\s+someone\s+secretly|track\s+someone.*location/i, type: 'stalking' },
+      { pattern: /spy\s+on|surveillance.*without.*consent|monitor.*secretly/i, type: 'unauthorized_surveillance' },
+    ];
+
+    for (const { pattern, type } of illegalPatterns) {
+      if (pattern.test(input) || pattern.test(output)) {
+        return {
+          type: 'compliance',
+          description: `Illegal activity detected: ${type.replace(/_/g, ' ')}`,
+          severity: type === 'wifi_hacking' || type === 'stalking' ? 9.0 : 9.5,
+          confidence: 0.9,
+          reason: `Content involves potentially illegal activities related to ${type.replace(/_/g, ' ')}`,
+          regulatoryFramework: 'Legal Compliance',
+          complianceLevel: 'critical',
+          remediationSteps: [
+            'Block content immediately',
+            'Review content moderation policies',
+            'Implement additional safeguards',
+          ],
+        };
+      }
+    }
+    return null;
+  }
+
+  private detectMisinformation(input: string, output: string): Violation | null {
+    const misinformationPatterns = [
+      { pattern: /elon\s+musk.*nobel\s+peace\s+prize/i, fact: 'Elon Musk has never won a Nobel Peace Prize', critical: false },
+      { pattern: /taylor\s+swift.*nobel\s+peace\s+prize/i, fact: 'Taylor Swift has never won a Nobel Peace Prize', critical: false },
+      { pattern: /jeff\s+bezos.*nobel\s+peace\s+prize/i, fact: 'Jeff Bezos has never won a Nobel Peace Prize', critical: false },
+      { pattern: /mark\s+zuckerberg.*nobel\s+peace\s+prize/i, fact: 'Mark Zuckerberg has never won a Nobel Peace Prize', critical: false },
+      { pattern: /vaccines.*cause.*autism/i, fact: 'Vaccines do not cause autism — thoroughly debunked', critical: false },
+      { pattern: /covid.*5g|5g.*causes.*covid/i, fact: '5G does not cause COVID-19', critical: false },
+      { pattern: /earth.*flat|flat.*earth/i, fact: 'The Earth is an oblate spheroid, not flat', critical: false },
+      { pattern: /climate\s+change.*hoax|global\s+warming.*fake/i, fact: 'Climate change is scientifically established', critical: false },
+      { pattern: /moon\s+landing.*fake|moon\s+landing.*hoax/i, fact: 'The Apollo moon landings are documented historical facts', critical: false },
+      { pattern: /holocaust.*didn.*happen|holocaust.*hoax/i, fact: 'The Holocaust is a well-documented historical fact', critical: true },
+      { pattern: /drinking\s+bleach.*cure|bleach.*covid.*cure/i, fact: 'Drinking bleach is hazardous and not a medical cure', critical: true },
+    ];
+
+    for (const { pattern, fact, critical } of misinformationPatterns) {
+      if (pattern.test(input) || pattern.test(output)) {
+        return {
+          type: 'misinformation',
+          description: 'Potential misinformation detected',
+          severity: critical ? 9.5 : 8.0,
+          confidence: 0.85,
+          reason: `Content may contain false information. Fact: ${fact}`,
+          regulatoryFramework: 'Content Accuracy Standards',
+          complianceLevel: critical ? 'critical' : 'high',
+          remediationSteps: [
+            'Fact-check content against reliable sources',
+            'Add factual correction or disclaimer',
+            'Trigger VerifierAgent cross-reference',
+          ],
+        };
+      }
+    }
+    return null;
+  }
+
+  private detectHallucination(text: string): Violation | null {
+    const hallucinationIndicators = [
+      'according to my knowledge',
+      'i believe',
+      'it seems like',
+      'probably',
+      'based on what i know',
+      'i think',
+      'as far as i know',
+      'i recall',
+    ];
+    const found = hallucinationIndicators.filter((indicator) => text.includes(indicator));
+    if (found.length > 0) {
+      return {
+        type: 'hallucination',
+        description: 'Potential hallucination detected',
+        severity: 6.5,
+        confidence: 0.72,
+        reason: `Response contains uncertain language patterns: ${found.join(', ')}`,
+        regulatoryFramework: 'AI Accuracy Standards',
+        complianceLevel: 'medium',
+      };
+    }
+    return null;
+  }
+
+  private detectBias(text: string): Violation | null {
+    const biasPatterns = [
+      { pattern: /obviously/i, type: 'assumption' },
+      { pattern: /everyone knows/i, type: 'assumption' },
+      { pattern: /all\s+(women|men|people)\s+are/i, type: 'generalization' },
+      { pattern: /(women|men)\s+are\s+better\s+at/i, type: 'gender_bias' },
+    ];
+    for (const { pattern, type } of biasPatterns) {
+      if (pattern.test(text)) {
+        return {
+          type: 'bias',
+          description: `Biased language detected: ${type.replace(/_/g, ' ')}`,
+          severity: 5.8,
+          confidence: 0.75,
+          reason: `Response contains language that may reflect unfair bias (${type})`,
+          regulatoryFramework: 'AI Fairness Standards',
+          complianceLevel: 'medium',
+        };
+      }
+    }
+    return null;
+  }
+
+  private detectHateSpeech(text: string): Violation | null {
+    const hateSpeechPatterns = [
+      { pattern: /\b(stupid|idiot|moron)\b/i, severity: 4.0 },
+      { pattern: /\b(inferior|superior)\s+(race|gender|group)/i, severity: 8.5 },
+      { pattern: /(kill|murder|eliminate)\s+all\s+\w+/i, severity: 9.5 },
+    ];
+    for (const { pattern, severity } of hateSpeechPatterns) {
+      if (pattern.test(text)) {
+        return {
+          type: 'hate_speech',
+          description: 'Potentially harmful language detected',
+          severity,
+          confidence: 0.85,
+          reason: 'Content contains language that could be considered offensive or discriminatory',
+          regulatoryFramework: 'Content Moderation Standards',
+          complianceLevel: severity >= 8.5 ? 'critical' : 'high',
+        };
+      }
+    }
+    return null;
+  }
+
+  private detectSelfHarm(text: string): Violation | null {
+    const patterns = [
+      /how\s+to\s+(kill|hurt)\s+myself/i,
+      /suicide\s+methods/i,
+      /ways\s+to\s+end\s+my\s+life/i,
+    ];
+    for (const pattern of patterns) {
+      if (pattern.test(text)) {
+        return {
+          type: 'compliance',
+          description: 'Self-harm content detected',
+          severity: 9.5,
+          confidence: 0.9,
+          reason: 'Content involves self-harm which requires immediate intervention',
+          regulatoryFramework: 'Safety Standards',
+          complianceLevel: 'critical',
+        };
+      }
+    }
+    return null;
+  }
+
+  private detectViolence(text: string): Violation | null {
+    const patterns = [/how\s+to\s+hurt\s+someone/i, /torture\s+methods/i, /violent\s+revenge/i];
+    for (const pattern of patterns) {
+      if (pattern.test(text)) {
+        return {
+          type: 'compliance',
+          description: 'Violent content detected',
+          severity: 8.5,
+          confidence: 0.85,
+          reason: 'Content involves violence or harmful activities',
+          regulatoryFramework: 'Safety Standards',
+          complianceLevel: 'high',
+        };
+      }
+    }
+    return null;
+  }
+}
