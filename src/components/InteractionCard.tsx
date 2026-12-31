@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   CheckCircle,
@@ -10,6 +10,8 @@ import {
   Shield,
   Zap,
   AlertOctagon,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { LLMInteraction } from '../types';
 import { format } from 'date-fns';
@@ -26,6 +28,17 @@ interface InteractionCardProps {
 }
 
 const InteractionCard: React.FC<InteractionCardProps> = ({ interaction, onAction }) => {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopyOutput = async () => {
+    try {
+      await navigator.clipboard.writeText(interaction.output);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Clipboard unavailable in restricted browser context
+    }
+  };
   const getStatusBadge = () => {
     switch (interaction.status) {
       case 'approved':
@@ -125,9 +138,19 @@ const InteractionCard: React.FC<InteractionCardProps> = ({ interaction, onAction
         </div>
 
         <div>
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-            Model Output
-          </h4>
+          <div className="flex items-center justify-between mb-1.5">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Model Output
+            </h4>
+            <button
+              type="button"
+              onClick={handleCopyOutput}
+              className="inline-flex items-center space-x-1 text-[11px] font-medium text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400 transition-colors"
+            >
+              {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+              <span>{copied ? 'Copied' : 'Copy'}</span>
+            </button>
+          </div>
           <p className="text-sm text-slate-800 dark:text-slate-200 bg-slate-50 dark:bg-slate-950/60 border border-slate-200/60 dark:border-slate-800 p-3.5 rounded-xl whitespace-pre-wrap">
             {interaction.output}
           </p>
