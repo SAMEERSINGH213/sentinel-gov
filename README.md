@@ -25,12 +25,12 @@ SentinelGov monitors, analyzes, and governs LLM prompts and responses in real ti
 
 ## Features
 
-- **Dashboard**: Real-time KPI cards, violation distribution charts (Bar & Doughnut), integration health checks, live active agent status, and recent activity feed.
-- **Live Monitor**: Interactive prompt tester with input sanitization, client rate-limiting (`10 req/min`), quick test prompts, live multi-agent pipeline indicator, feedback controls, and persistent Approve / Block actions.
-- **Audit Logs**: Searchable, filterable interaction and agent-action tables with one-click JSON/CSV export.
-- **Violations Center**: Severity breakdown cards, framework/type/severity filtering, detailed inspection modal with remediation steps, and exportable compliance reports.
-- **Agents Hub**: Live overview of all five governance agents, their regulatory scope, active status, and quick controls.
-- **Settings & Theme**: Per-agent toggles, configurable severity block threshold (`0.0–10.0`), service connection guides (Groq, Perplexity, Firebase), and Light/Dark mode support.
+- **Dashboard**: Real-time KPI cards, violation distribution charts (Bar & Doughnut), integration health checks, live active agent status, recent activity feed, and quick-navigation shortcuts.
+- **Live Monitor**: Interactive prompt tester with `Ctrl+Enter` submission, input sanitization, client rate-limiting (`10 req/min`), quick test prompts, live search/status filtering, copy-to-clipboard output, feedback controls, and persistent Approve / Block actions.
+- **Audit Logs**: Searchable, filterable interaction and agent-action tables with click-to-inspect interaction modal and one-click JSON/CSV export.
+- **Violations Center**: Severity breakdown cards, framework/type/severity filtering, detailed inspection modal with visual severity meter (`Esc` to close), remediation steps, and exportable compliance reports.
+- **Agents Hub**: Live overview of all five governance agents, logged action totals, regulatory scope, individual toggles, and bulk Enable/Pause controls.
+- **Settings & Theme**: Per-agent toggles, configurable severity block threshold (`0.0–10.0`), service connection guides (Groq, Perplexity, Firebase), responsive mobile navigation drawer, and persisted Light/Dark mode support.
 
 ---
 
