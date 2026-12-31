@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Activity } from 'lucide-react';
+import { Activity, Search } from 'lucide-react';
 import InteractionCard from '../components/InteractionCard';
 import PromptTester from '../components/PromptTester';
 import EmptyState from '../components/EmptyState';
@@ -12,6 +12,8 @@ import { LLMInteraction } from '../types';
 const LiveMonitor: React.FC = () => {
   const [interactions, setInteractions] = useState<LLMInteraction[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<'all' | 'approved' | 'pending' | 'blocked'>('all');
+  const [searchTerm, setSearchTerm] = useState('');
   const toast = useToast();
 
   useEffect(() => {
@@ -110,16 +112,48 @@ const LiveMonitor: React.FC = () => {
       <PromptTester onSubmit={handlePromptSubmit} isLoading={isLoading} />
 
       <div className="space-y-4">
-        <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-          Recent Interactions ({interactions.length})
-        </h2>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+            Recent Interactions ({interactions.length})
+          </h2>
+
+          {interactions.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative">
+                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="Filter prompts..."
+                  className="pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+              <div className="flex bg-slate-200/70 dark:bg-slate-800 rounded-xl p-0.5 text-xs">
+                {(['all', 'approved', 'pending', 'blocked'] as const).map((status) => (
+                  <button
+                    key={status}
+                    onClick={() => setStatusFilter(status)}
+                    className={`px-2.5 py-1 rounded-lg font-medium capitalize transition-colors ${
+                      statusFilter === status
+                        ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    {status}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
 
         {interactions.length === 0 ? (
           <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200/80 dark:border-slate-800">
             <EmptyState
               icon={Activity}
               title="No interactions yet"
-              description="Submit a prompt above to test how GovGuard's multi-agent pipeline analyzes and governs LLM outputs."
+              description="Submit a prompt above to test how SentinelGov's multi-agent pipeline analyzes and governs LLM outputs."
               action={{
                 label: 'Focus Prompt Input',
                 onClick: () => document.querySelector('textarea')?.focus(),
@@ -128,13 +162,24 @@ const LiveMonitor: React.FC = () => {
           </div>
         ) : (
           <div className="space-y-4">
-            {interactions.map((interaction) => (
-              <InteractionCard
-                key={interaction.id}
-                interaction={interaction}
-                onAction={handleInteractionAction}
-              />
-            ))}
+            {interactions
+              .filter((item) => {
+                const matchesStatus = statusFilter === 'all' || item.status === statusFilter;
+                const q = searchTerm.trim().toLowerCase();
+                const matchesQuery =
+                  !q ||
+                  item.input.toLowerCase().includes(q) ||
+                  item.output.toLowerCase().includes(q) ||
+                  item.id.toLowerCase().includes(q);
+                return matchesStatus && matchesQuery;
+              })
+              .map((interaction) => (
+                <InteractionCard
+                  key={interaction.id}
+                  interaction={interaction}
+                  onAction={handleInteractionAction}
+                />
+              ))}
           </div>
         )}
       </div>
