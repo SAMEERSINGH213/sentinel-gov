@@ -18,7 +18,11 @@ import { apiService } from '../api/apiService';
 import { AgentSettings, DashboardStats, LLMInteraction } from '../types';
 import { formatDistanceToNow } from 'date-fns';
 
-const Dashboard: React.FC = () => {
+interface DashboardProps {
+  onNavigate?: (tab: string) => void;
+}
+
+const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
   const [stats, setStats] = useState<DashboardStats>({
     totalInteractions: 0,
     flaggedInteractions: 0,
@@ -131,6 +135,14 @@ const Dashboard: React.FC = () => {
             icon={BarChart3}
             title="No violation telemetry yet"
             description="Submit prompts in Live Monitor to populate real-time compliance charts and risk analytics."
+            action={
+              onNavigate
+                ? {
+                    label: 'Open Live Monitor',
+                    onClick: () => onNavigate('monitor'),
+                  }
+                : undefined
+            }
           />
         </div>
       )}
@@ -141,9 +153,19 @@ const Dashboard: React.FC = () => {
           animate={{ opacity: 1, y: 0 }}
           className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-6"
         >
-          <h3 className="text-base font-semibold text-slate-900 dark:text-white mb-4">
-            Active Governance Agents
-          </h3>
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+              Active Governance Agents
+            </h3>
+            {onNavigate && (
+              <button
+                onClick={() => onNavigate('agents')}
+                className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
+              >
+                Manage Agents
+              </button>
+            )}
+          </div>
           <div className="space-y-2.5">
             {agentRows.map((agent) => (
               <div
@@ -176,9 +198,19 @@ const Dashboard: React.FC = () => {
           animate={{ opacity: 1, y: 0 }}
           className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200/80 dark:border-slate-800 p-6"
         >
-          <h3 className="text-base font-semibold text-slate-900 dark:text-white mb-4">
-            Recent Interactions
-          </h3>
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-base font-semibold text-slate-900 dark:text-white">
+              Recent Interactions
+            </h3>
+            {onNavigate && recentInteractions.length > 0 && (
+              <button
+                onClick={() => onNavigate('logs')}
+                className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
+              >
+                View Audit Logs
+              </button>
+            )}
+          </div>
           {recentInteractions.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-10 text-center">
               <Clock className="h-8 w-8 text-slate-300 dark:text-slate-600 mb-2" />

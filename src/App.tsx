@@ -41,7 +41,7 @@ function App() {
   const renderContent = () => {
     switch (activeTab) {
       case 'dashboard':
-        return <Dashboard />;
+        return <Dashboard onNavigate={setActiveTab} />;
       case 'monitor':
         return <LiveMonitor />;
       case 'logs':
@@ -53,7 +53,7 @@ function App() {
       case 'settings':
         return <Settings onSettingsChanged={syncAgentCount} />;
       default:
-        return <Dashboard />;
+        return <Dashboard onNavigate={setActiveTab} />;
     }
   };
 
