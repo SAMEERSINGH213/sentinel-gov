@@ -100,11 +100,36 @@ const Agents: React.FC<AgentsPageProps> = ({ onSettingsChanged }) => {
   const getActionCount = (agentId: string) =>
     stats?.agentActivity.find((a) => a.agent === agentId)?.actions ?? 0;
 
+  const handleToggleAll = async (enableAll: boolean) => {
+    if (!settings) return;
+    const updated: AgentSettings = {
+      ...settings,
+      policyEnforcer: { enabled: enableAll },
+      verifier: { enabled: enableAll },
+      auditLogger: { enabled: enableAll },
+      responseAgent: { enabled: enableAll },
+      feedbackAgent: { enabled: enableAll },
+    };
+    setSettings(updated);
+    await apiService.updateSettings(updated);
+    onSettingsChanged?.(updated);
+    toast.success(
+      enableAll ? 'All Agents Enabled' : 'All Agents Paused',
+      enableAll ? 'Full governance pipeline is active' : 'Pipeline agents paused'
+    );
+  };
+
+  const enabledCount = settings
+    ? catalog.filter((a) => settings[a.key].enabled).length
+    : catalog.length;
+
+  const totalActionsLogged = catalog.reduce((sum, a) => sum + getActionCount(a.agentId), 0);
+
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="p-6 space-y-6">
       <ToastContainer toasts={toast.toasts} onRemove={toast.removeToast} />
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
             Governance Agents
@@ -113,9 +138,19 @@ const Agents: React.FC<AgentsPageProps> = ({ onSettingsChanged }) => {
             Inspect pipeline responsibilities, activity volume, and toggle individual agents
           </p>
         </div>
-        <div className="flex items-center space-x-2 text-xs font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 px-3 py-1.5 rounded-full">
-          <Sparkles className="h-3.5 w-3.5" />
-          <span>Multi-Agent Orchestration</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center space-x-2 text-xs font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 px-3 py-1.5 rounded-full">
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>
+              {enabledCount}/{catalog.length} Active • {totalActionsLogged} Total Actions
+            </span>
+          </div>
+          <button
+            onClick={() => handleToggleAll(enabledCount < catalog.length)}
+            className="px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-900 text-white hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-700 transition-colors"
+          >
+            {enabledCount < catalog.length ? 'Enable All' : 'Pause All'}
+          </button>
         </div>
       </div>
 
